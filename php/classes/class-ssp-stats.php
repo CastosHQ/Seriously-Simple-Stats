@@ -602,6 +602,9 @@ class Stats {
 									$episodes_args = ssp_episodes( -1, '', true, 'stats' );
 									$episodes_args['orderby'] = 'title';
 									$episodes_args['order'] = 'ASC';
+									$episodes_args['update_post_meta_cache'] = false;
+									$episodes_args['update_post_term_cache'] = false;
+									$episodes_args['no_found_rows'] = true;
 									$episodes = get_posts( $episodes_args );
 									$html .= '&raquo;' . "\n";
 									$html .= '<select name="episode">' . "\n";
@@ -790,16 +793,16 @@ class Stats {
 			$episode_id_where = 'AND ' . $this->episode_id_where;
 		}
 
-		$sql = $wpdb->prepare( "SELECT date FROM $this->_table WHERE date BETWEEN %d AND %d $episode_id_where", $this->start_date, $this->end_date );
+		$sql = $wpdb->prepare( "SELECT FLOOR(date / 86400) AS day, COUNT(*) AS listens FROM $this->_table WHERE date BETWEEN %d AND %d $episode_id_where GROUP BY day ORDER BY day", $this->start_date, $this->end_date );
 		$results = $wpdb->get_results( $sql );
 
 		$date_data = array();
-		foreach( $results as $timestamp ) {
-			$date = date( get_option( 'date_format' ), $timestamp->date );
+		foreach( $results as $row ) {
+			$date = date( get_option( 'date_format' ), $row->day * 86400 );
 			if( isset( $date_data[ $date ] ) ) {
-				++$date_data[ $date ];
+				$date_data[ $date ] += (int) $row->listens;
 			} else {
-				$date_data[ $date ] = 1;
+				$date_data[ $date ] = (int) $row->listens;
 			}
 		}
 
@@ -833,17 +836,17 @@ class Stats {
 			$episode_id_where = 'AND ' . $this->episode_id_where;
 		}
 
-		$sql = $wpdb->prepare( "SELECT date FROM $this->_table WHERE date BETWEEN %d AND %d $episode_id_where", $this->start_date, $this->end_date );
+		$sql = $wpdb->prepare( "SELECT FLOOR(date / 86400) AS day, COUNT(*) AS listens FROM $this->_table WHERE date BETWEEN %d AND %d $episode_id_where GROUP BY day", $this->start_date, $this->end_date );
 		$results = $wpdb->get_results( $sql );
 
 		$date_data = array();
-		foreach( $results as $timestamp ) {
-			$date = date( 'Y-m-d', $timestamp->date );
+		foreach( $results as $row ) {
+			$date = date( 'Y-m-d', $row->day * 86400 );
 
 			if( isset( $date_data[ $date ] ) ) {
-				++$date_data[ $date ];
+				$date_data[ $date ] += (int) $row->listens;
 			} else {
-				$date_data[ $date ] = 1;
+				$date_data[ $date ] = (int) $row->listens;
 			}
 		}
 
@@ -881,7 +884,7 @@ class Stats {
 		}
 
 		// Get all tracked data fro selected criteria
-		$sql = $wpdb->prepare( "SELECT referrer FROM $this->_table WHERE date BETWEEN %d AND %d $episode_id_where", $this->start_date, $this->end_date );
+		$sql = $wpdb->prepare( "SELECT referrer, COUNT(*) AS listens FROM $this->_table WHERE date BETWEEN %d AND %d $episode_id_where GROUP BY referrer", $this->start_date, $this->end_date );
 		$results = $wpdb->get_results( $sql );
 
 		$referrer_data = array();
@@ -895,9 +898,9 @@ class Stats {
 			}
 
 			if( isset( $referrer_data[ $referrer ] ) ) {
-				++$referrer_data[ $referrer ];
+				$referrer_data[ $referrer ] += (int) $ref->listens;
 			} else {
-				$referrer_data[ $referrer ] = 1;
+				$referrer_data[ $referrer ] = (int) $ref->listens;
 			}
 
 		}
