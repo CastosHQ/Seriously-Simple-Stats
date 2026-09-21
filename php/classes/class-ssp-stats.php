@@ -602,6 +602,9 @@ class Stats {
 									$episodes_args = ssp_episodes( -1, '', true, 'stats' );
 									$episodes_args['orderby'] = 'title';
 									$episodes_args['order'] = 'ASC';
+									$episodes_args['update_post_meta_cache'] = false;
+									$episodes_args['update_post_term_cache'] = false;
+									$episodes_args['no_found_rows'] = true;
 									$episodes = get_posts( $episodes_args );
 									$html .= '&raquo;' . "\n";
 									$html .= '<select name="episode">' . "\n";
